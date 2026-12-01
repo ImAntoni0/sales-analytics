@@ -8,6 +8,7 @@ from analysis import (
     analizar_productos, 
     analizar_productos_perdidas,
     analizar_descuentos, 
+    analizar_perdidas_por_descuentos,
     analizar_transacciones_producto_descuento,
     analizar_costos_transacciones,
     indicadores_generales,
@@ -26,7 +27,7 @@ from charts import (
     grafica_tasa_perdidas_pedidos,
     grafica_perdidas_pedidos,
     grafica_ganancias_pedidos,
-    grafica_combinaciones_por_resultado
+    grafica_combinaciones_por_resultado,
 )
 
 st.set_page_config(
@@ -46,6 +47,8 @@ resultado_productos = analizar_productos(df)
 resultado_productos_perdidas = analizar_productos_perdidas(df)
 
 resultado_descuentos = analizar_descuentos(df)
+
+resultado_perdidas_descuentos = analizar_perdidas_por_descuentos(df)
 
 resultado_indicadores_generales = indicadores_generales(df)
 
@@ -262,6 +265,14 @@ elif pagina == "Análisis de productos":
 
     cantidad_productos_punto_equilibrio = len(productos_punto_equilibrio)
 
+    print(
+    cantidad_productos_rentables
+    + cantidad_productos_no_rentables
+    + cantidad_productos_punto_equilibrio
+    )
+
+    print(len(resultado_productos))
+
 
     porcentaje_productos_rentables = (
         cantidad_productos_rentables / len(resultado_productos)
@@ -269,6 +280,10 @@ elif pagina == "Análisis de productos":
 
     porcentaje_productos_no_rentables = (
         cantidad_productos_no_rentables / len(resultado_productos)
+    ) * 100
+
+    porcentaje_productos_punto_equilibrio = (
+        cantidad_productos_punto_equilibrio / len(resultado_productos)
     ) * 100
 
     col1, col2, col3 = st.columns(3)
@@ -290,7 +305,8 @@ elif pagina == "Análisis de productos":
     with col3:
         st.metric(
             label="Productos en punto de equilibrio",
-            value=cantidad_productos_punto_equilibrio
+            value=cantidad_productos_punto_equilibrio,
+            delta=f"{porcentaje_productos_punto_equilibrio:.1f}% del total"
         )
 
 
@@ -298,13 +314,13 @@ elif pagina == "Análisis de productos":
 
     producto_seleccionado = st.selectbox(
         "Selecciona un producto",
-        productos_disponibles
+        productos_disponibles,
+        format_func=lambda producto: producto[1]
     )
 
     resultado_producto_seleccionado = resultado_productos.loc[
         producto_seleccionado
     ]
-
 
     st.subheader("Detalle del producto seleccionado")
 
@@ -355,7 +371,20 @@ elif pagina == "Análisis de productos":
             f"{resultado_producto_seleccionado['Profit Margin']:.2f}%"
         )
 
-    transacciones_producto = df[df["Product Name"] == producto_seleccionado]
+    id_producto = producto_seleccionado[0]
+    nombre_producto = producto_seleccionado[1]
+
+    transacciones_producto = df[
+        (df["Product ID"] == id_producto) &
+        (df["Product Name"] == nombre_producto)
+    ]
+
+    transacciones_producto = transacciones_producto.sort_values(
+        by="Order Date",
+        ascending=False
+    )
+
+    print(transacciones_producto["Order Date"].head(10))
 
     transacciones_perdidas = transacciones_producto[
         transacciones_producto["Profit"] < 0
@@ -441,13 +470,16 @@ elif pagina == "Análisis de productos":
 
     st.subheader("Productos más rentables")
 
+    productos_mas_rentables = resultado_productos.sort_values(
+        "Profit",
+        ascending=False
+    ).head(10).reset_index()
+
     st.dataframe(
-        resultado_productos.sort_values(
-            "Profit",
-            ascending=False
-        ).head(10),
+        productos_mas_rentables,
         column_config={
-            "_index": st.column_config.TextColumn("Producto"),
+            "Product ID": "ID del producto",
+            "Product Name": "Nombre del producto",
             "Sales": st.column_config.NumberColumn(
                 "Ventas",
                 format="$%,.2f"
@@ -468,7 +500,9 @@ elif pagina == "Análisis de productos":
                 "Margen de ganancia",
                 format="%.2f%%"
             )
-        }
+        },
+        hide_index=True,
+        width="stretch"
     )
 
     fig = grafica_top_productos_rentables(resultado_productos)
@@ -476,13 +510,16 @@ elif pagina == "Análisis de productos":
 
     st.subheader("Productos con pérdidas")
 
+    productos_con_mayores_perdidas = resultado_productos_perdidas.sort_values(
+        "Profit",
+        ascending=True
+    ).head(10).reset_index()
+
     st.dataframe(
-        resultado_productos_perdidas.sort_values(
-            "Profit",
-            ascending=True
-        ).head(10),
+        productos_con_mayores_perdidas,
         column_config={
-            "_index": st.column_config.TextColumn("Producto"),
+            "Product ID": "ID del producto",
+            "Product Name": "Nombre del producto",
             "Sales": st.column_config.NumberColumn(
                 "Ventas",
                 format="$%,.2f"
@@ -503,7 +540,9 @@ elif pagina == "Análisis de productos":
                 "Margen de ganancia",
                 format="%.2f%%"
             )
-        }
+        },
+        hide_index=True,
+        width="stretch"
     )
 
     fig = grafica_top_productos_perdidas(resultado_productos_perdidas)
@@ -518,28 +557,120 @@ elif pagina == "Análisis de descuentos":
     st.header("Rentabilidad general por descuento")
 
     st.subheader("Resumen de descuentos")
-    st.dataframe(resultado_descuentos)
+
+    resumen_descuentos = resultado_descuentos.reset_index()
+
+    st.dataframe(
+        resumen_descuentos,
+        column_config={
+            "Discount": st.column_config.NumberColumn(
+                "Descuento",
+                format="percent"
+            ),
+            "Sales": st.column_config.NumberColumn(
+                "Ventas",
+                format="$%,.2f"
+            ),
+            "Profit": st.column_config.NumberColumn(
+                "Ganancias",
+                format="$%,.2f"
+            ),
+            "Quantity": st.column_config.NumberColumn(
+                "Unidades",
+                format="%,.0f"
+            ),
+            "Profit Margin": st.column_config.NumberColumn(
+                "Margen de ganancia",
+                format="%.2f%%"
+            ),
+            "Loss Transactions": st.column_config.NumberColumn(
+                "Transacciones con pérdidas",
+                format="%d"
+            ),
+            "Profitable Transactions": st.column_config.NumberColumn(
+                "Transacciones rentables",
+                format="%d"
+            ),
+            "Break-even Transactions": st.column_config.NumberColumn(
+                "Transacciones en equilibrio",
+                format="%d"
+            ),
+            "Total Transactions": st.column_config.NumberColumn(
+                "Total de transacciones",
+                format="%d"
+            ),
+            "Loss Transaction Rate": st.column_config.NumberColumn(
+                "Tasa de transacciones con pérdidas",
+                format="%.2f%%"
+            )
+        },
+        hide_index=True,
+        width="stretch"
+    )
 
     st.subheader("Descuentos con mayor porcentaje de pérdidas")
 
     descuentos_problematicos = resultado_descuentos.sort_values(
         by="Loss Transaction Rate",
         ascending=False
-    )
+    ).reset_index()
 
-    st.dataframe(descuentos_problematicos)
+    st.dataframe(
+        descuentos_problematicos,
+        column_config={
+            "Discount": st.column_config.NumberColumn(
+                "Descuento",
+                format="percent"
+            ),
+            "Sales": st.column_config.NumberColumn(
+                "Ventas",
+                format="$%,.2f"
+            ),
+            "Profit": st.column_config.NumberColumn(
+                "Ganancias",
+                format="$%,.2f"
+            ),
+            "Quantity": st.column_config.NumberColumn(
+                "Unidades",
+                format="%,.0f"
+            ),
+            "Profit Margin": st.column_config.NumberColumn(
+                "Margen de ganancia",
+                format="%.2f%%"
+            ),
+            "Loss Transactions": st.column_config.NumberColumn(
+                "Transacciones con pérdidas",
+                format="%d"
+            ),
+            "Profitable Transactions": st.column_config.NumberColumn(
+                "Transacciones rentables",
+                format="%d"
+            ),
+            "Break-even Transactions": st.column_config.NumberColumn(
+                "Transacciones en equilibrio",
+                format="%d"
+            ),
+            "Total Transactions": st.column_config.NumberColumn(
+                "Total de transacciones",
+                format="%d"
+            ),
+            "Loss Transaction Rate": st.column_config.NumberColumn(
+                "Tasa de transacciones con pérdidas",
+                format="%.2f%%"
+            )
+        },
+        hide_index=True,
+        width="stretch"
+    )
 
     fig = grafica_porcentaje_perdidas_descuentos(resultado_descuentos)
     st.plotly_chart(fig, width="stretch")
 
-    fig = grafica_perdidas_economicas_descuentos(resultado_descuentos)
+    fig = grafica_perdidas_economicas_descuentos(resultado_perdidas_descuentos)
     st.plotly_chart(fig, width="stretch")
 
     fig = grafica_ganancias_descuentos(resultado_descuentos)
     st.plotly_chart(fig, width="stretch")
-
-
-
 
     st.header("Análisis de pedidos por descuento")
 
@@ -597,11 +728,18 @@ elif pagina == "Análisis de descuentos":
 
     producto_seleccionado = st.selectbox(
         "Selecciona un producto",
-        resultado_productos.index
+        resultado_productos.index,
+        format_func=lambda producto: producto[1]
     )
 
+    id_producto = producto_seleccionado[0]
+    nombre_producto = producto_seleccionado[1]
+
     descuentos_disponibles = sorted(
-        df[df["Product Name"] == producto_seleccionado]["Discount"].unique()
+        df[
+            (df["Product ID"] == id_producto) &
+            (df["Product Name"] == nombre_producto)
+        ]["Discount"].unique()
     )
 
     descuento_seleccionado = st.selectbox(
@@ -611,7 +749,8 @@ elif pagina == "Análisis de descuentos":
 
     resultado_analizar_transacciones = analizar_transacciones_producto_descuento(
         df,
-        producto_seleccionado,
+        id_producto,
+        nombre_producto,
         descuento_seleccionado
     )
 
@@ -653,25 +792,67 @@ elif pagina == "Análisis de descuentos":
     st.plotly_chart(fig, width="stretch")
 
     st.subheader("Transacciones del producto y descuento seleccionados")
-    st.dataframe(resultado_analizar_transacciones)
 
-
-
-
-
-
-
-# print(resultado_categorias )
-
-# print(resultado_subcategorias)
-
-# print(resultado_productos)
-
-# print(
-#     resultado_productos.sort_values(
-#         "Profit",
-#         ascending=True
-#     ).head(10)
-# )
-
-# print(resultado_productos_perdidas.sort_values("Profit", ascending=True))
+    st.dataframe(
+        resultado_analizar_transacciones,
+        column_order=[
+            "Order ID",
+            "Order Date",
+            "Quantity",
+            "Discount",
+            "Sales",
+            "Profit",
+            "Cost",
+            "Cost per Unit",
+            "Original Price per Unit",
+            "Price After Discount",
+            "Profit per Unit"
+        ],
+        column_config={
+            "Order ID": st.column_config.TextColumn(
+                "ID del pedido"
+            ),
+            "Order Date": st.column_config.DateColumn(
+                "Fecha del pedido",
+                format="DD/MM/YYYY"
+            ),
+            "Quantity": st.column_config.NumberColumn(
+                "Unidades",
+                format="%d"
+            ),
+            "Discount": st.column_config.NumberColumn(
+                "Descuento",
+                format="percent"
+            ),
+            "Sales": st.column_config.NumberColumn(
+                "Ventas",
+                format="$%,.2f"
+            ),
+            "Profit": st.column_config.NumberColumn(
+                "Ganancias",
+                format="$%,.2f"
+            ),
+            "Cost": st.column_config.NumberColumn(
+                "Costo total",
+                format="$%,.2f"
+            ),
+            "Cost per Unit": st.column_config.NumberColumn(
+                "Costo por unidad",
+                format="$%,.2f"
+            ),
+            "Original Price per Unit": st.column_config.NumberColumn(
+                "Precio original por unidad",
+                format="$%,.2f"
+            ),
+            "Price After Discount": st.column_config.NumberColumn(
+                "Precio con descuento por unidad",
+                format="$%,.2f"
+            ),
+            "Profit per Unit": st.column_config.NumberColumn(
+                "Ganancia por unidad",
+                format="$%,.2f"
+            )
+        },
+        hide_index=True,
+        width="stretch"
+    )

@@ -1,4 +1,3 @@
-
 import pandas as pd
 
 
@@ -36,7 +35,7 @@ def analizar_subcategorias(df):
 
 def analizar_productos(df):
 
-    productos = df.groupby("Product Name").agg({
+    productos = df.groupby(["Product ID", "Product Name"]).agg({
         "Sales": "sum",
         "Profit": "sum",
         "Quantity": "sum",
@@ -118,11 +117,12 @@ def analizar_perdidas_por_descuentos(df):
 
 
 def analizar_transacciones_producto_descuento(
-    df, nombre_producto, descuento
+    df, id_producto, nombre_producto, descuento
 ):
 
     productos = df[
         (df["Discount"] == descuento) &
+        (df["Product ID"] == id_producto) &
         (df["Product Name"] == nombre_producto)
     ]
 
@@ -158,27 +158,7 @@ def analizar_costos_transacciones(transacciones):
         transacciones["Profit"] / transacciones["Quantity"]
     )
 
-    return transacciones.round(2)
-
-
-def analizar_rentabilidad_producto(df, nombre_producto):
-
-    producto = df[
-        df["Product Name"] == nombre_producto
-    ]
-
-    producto_descuento = producto.groupby("Discount").agg({
-        "Sales": "sum",
-        "Profit": "sum",
-        "Quantity": "sum"
-    })
-
-    producto_descuento["Profit Margin"] = (
-        producto_descuento["Profit"] /
-        producto_descuento["Sales"]
-    ) * 100
-
-    return producto_descuento
+    return transacciones
 
 
 def indicadores_generales(df):

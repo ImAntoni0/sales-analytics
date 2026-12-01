@@ -101,7 +101,7 @@ def grafica_ganancias_descuentos(resultado_descuentos):
         color="Resultado",
         color_discrete_map={
             "Ganancias": "#0F766E",
-            "Pérdidas": "#C0392B"
+            "Pérdidas": "#C0392B",
         }
     )
 
@@ -136,14 +136,34 @@ def grafica_precios_producto(valores_grafica):
         x="Concepto",
         y="Precio",
         title="Comparación de precios por unidad",
-        color_discrete_sequence=["#0F766E"]
+        text_auto="$,.2f",
+        color_discrete_sequence=["#0F766E"],
+        labels={
+            "Concepto": "Concepto",
+            "Precio": "Precio por unidad ($)"
+        }
+    )
+
+    fig.update_traces(
+        textposition="outside",
+        cliponaxis=False
+    )
+
+    fig.update_layout(
+        height=450,
+        margin=dict(l=60, r=80, t=70, b=60),
+        font=dict(size=13)
+    )
+
+    fig.update_yaxes(
+        tickprefix="$"
     )
 
     return fig
 
 def grafica_porcentaje_perdidas_descuentos(df):
 
-    df = df.reset_index().copy()
+    df = df.copy().reset_index()
 
     df["Discount"] = df["Discount"] * 100
 
@@ -247,14 +267,16 @@ def grafica_perdidas_pedidos(df):
             "Discount": "Descuento (%)",
             "Losses": "Pérdidas ($)"
         },
-        color_discrete_sequence=["#0F766E"]
+        color_discrete_sequence=["#C0392B"]
     )
 
     fig.update_xaxes(tickprefix="$")
 
     fig.update_traces(
         texttemplate="$%{x:,.2f}",
-        textposition="outside"
+        textposition="outside",
+        cliponaxis=False
+
     )
 
     fig.update_layout(
@@ -302,7 +324,8 @@ def grafica_ganancias_pedidos(df):
 
     fig.update_traces(
         texttemplate="$%{x:,.2f}",
-        textposition="outside"
+        textposition="outside",
+        cliponaxis=False
     )
 
     fig.update_layout(
@@ -352,9 +375,9 @@ def grafica_combinaciones_por_resultado(df):
             "variable": "Resultado"
         },
         color_discrete_map={
-            "Loss Combinations": "#0F766E",
-            "Profitable Combinations": "#0CC4B5",
-            "Break-even": "#C0392B"
+            "Loss Combinations": "#C0392B",
+            "Profitable Combinations": "#0F766E",
+            "Break-even": "#808080"
         }
     )
 
@@ -380,7 +403,7 @@ def grafica_combinaciones_por_resultado(df):
 
 def grafica_perdidas_economicas_descuentos(df):
 
-    df = df.reset_index().copy()
+    df = df.copy().reset_index()
 
     df = df[df["Profit"] < 0]
 
