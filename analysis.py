@@ -70,22 +70,18 @@ def analizar_descuentos(df):
         descuentos["Profit"] / descuentos["Sales"]
     ) * 100
 
+    transacciones = df.groupby("Discount")["Profit"]
+
     descuentos["Loss Transactions"] = (
-        df.groupby("Discount")["Profit"].apply(
-            lambda x: (x < 0).sum()
-        )
+        transacciones.apply(lambda x: (x < 0).sum())
     )
 
     descuentos["Profitable Transactions"] = (
-        df.groupby("Discount")["Profit"].apply(
-            lambda x: (x > 0).sum()
-        )
+        transacciones.apply(lambda x: (x > 0).sum())
     )
 
     descuentos["Break-even Transactions"] = (
-        df.groupby("Discount")["Profit"].apply(
-            lambda x: (x == 0).sum()
-        )
+        transacciones.apply(lambda x: (x == 0).sum())
     )
 
     descuentos["Total Transactions"] = (
@@ -173,7 +169,6 @@ def indicadores_generales(df):
 
 
 def analizar_pedidos_por_descuento(df):
-
 
     detalle_pedidos_descuento = df.groupby(
         ["Order ID", "Discount"],

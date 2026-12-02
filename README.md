@@ -2,19 +2,21 @@
 
 ## Descripción
 
-Sales Analytics es un proyecto de análisis de datos y desarrollo de software que utiliza información de ventas para identificar patrones, evaluar la rentabilidad de los productos y detectar oportunidades de mejora en el rendimiento comercial.
+Sales Analytics es un proyecto de análisis de datos que utiliza información de ventas para identificar patrones comerciales, evaluar la rentabilidad de los productos y analizar el impacto de los descuentos en las ganancias.
 
-El proyecto utiliza Python para procesar y analizar los datos, y Streamlit para desarrollar un dashboard interactivo que permita visualizar los resultados de manera sencilla.
+El proyecto utiliza Python y Pandas para procesar y analizar los datos, mientras que Streamlit y Plotly permiten desarrollar un dashboard interactivo para explorar los resultados y facilitar su interpretación.
+
+Además, el proyecto busca demostrar habilidades de programación, análisis de datos, organización del código y control de versiones.
 
 ## Tecnologías utilizadas
 
 - **Python:** lenguaje principal de programación.
-- **Pandas:** procesamiento y análisis de datos.
-- **Streamlit:** desarrollo de nuestra aplicación web interactiva.
+- **Pandas:** procesamiento, transformación y análisis de datos.
+- **Streamlit:** desarrollo de la aplicación web interactiva.
 - **Plotly:** creación de gráficas y visualizaciones interactivas.
-- **Git:** control de versiones.
+- **Git:** control de versiones del proyecto.
 - **GitHub:** almacenamiento y publicación del código fuente.
-- **SQL / SQLite:** tecnologías previstas para trabajar con bases de datos.
+- **SQL / SQLite:** tecnologías previstas para una futura integración de bases de datos.
 
 ## Objetivos del proyecto
 
@@ -30,8 +32,21 @@ El proyecto utiliza Python para procesar y analizar los datos, y Streamlit para 
 
 - Análisis de ventas, ganancias y unidades vendidas por categoría.
 - Evaluación de la rentabilidad por subcategoría.
-- Identificación de productos que generan pérdidas.
-- Análisis de la relación entre descuentos y rentabilidad.
+- Identificación de los productos más rentables y los que generan mayores pérdidas.
+- Clasificación de productos según su rentabilidad.
+
+### Análisis de descuentos
+
+- Evaluación de las ganancias y pérdidas según el porcentaje de descuento aplicado.
+- Cálculo del margen de ganancia por nivel de descuento.
+- Identificación de descuentos asociados con una mayor proporción de transacciones con pérdidas.
+- Análisis de las pérdidas económicas generadas por los descuentos.
+
+### Análisis de pedidos
+
+- Evaluación de las ganancias y pérdidas por combinación de pedido y descuento.
+- Cálculo del porcentaje de combinaciones de pedidos que generan pérdidas.
+- Comparación de resultados entre diferentes niveles de descuento.
 
 ### Investigación de productos con pérdidas
 
@@ -41,18 +56,17 @@ Entre los resultados obtenidos se identificó que:
 
 - El costo estimado por unidad es de $380.49.
 - El precio original estimado por unidad es de $760.98.
-- El precio despues del descuento por unidad es de $228.29.
+- El precio después del descuento por unidad es de $228.29.
 - Con un descuento del 70%, el producto genera una pérdida aproximada de $152.20 por unidad.
-- Las transacciones analizadas con un descuento del 70% acumulan una pérdida de aproximadamente $3,957.10.
+- Las transacciones de este producto realizadas con un descuento del 70% acumulan una pérdida de aproximadamente $3,957.10.
 
 ## Estructura del proyecto
 
-- `analysis.py`: contiene las funciones utilizadas para analizar los datos de ventas.
-- `app.py`: contiene la aplicación web desarrollada con Streamlit.
-- `main.py`: archivo principal utilizado durante las pruebas iniciales del proyecto.
+- `analysis.py`: contiene las funciones utilizadas para procesar y analizar los datos de ventas.
+- `app.py`: contiene la aplicación web desarrollada con Streamlit y organiza las diferentes páginas del dashboard.
+- `charts.py`: contiene las funciones encargadas de crear las gráficas y visualizaciones interactivas.
 - `requirements.txt`: contiene las dependencias necesarias para ejecutar el proyecto.
 - `sample_superstore.xls`: conjunto de datos utilizado para realizar los análisis.
-- `ventas.csv`: conjunto de datos utilizado durante las prácticas iniciales.
 - `.gitignore`: especifica los archivos y carpetas que Git debe ignorar.
 - `README.md`: documentación principal del proyecto.
 
@@ -98,23 +112,26 @@ streamlit run app.py
 
 ## Funcionalidades del dashboard
 
-### Indicadores generales
+### Resumen general
 
-- Visualización de las ventas totales.
-- Consulta de las ganancias totales.
-- Seguimiento de las unidades vendidas.
-
-### Análisis por categorías y subcategorías
-
-- Comparación de ventas y ganancias entre categorías.
-- Evaluación de la rentabilidad por subcategoría.
-- Visualización de los resultados mediante gráficas interactivas.
+- Visualización de indicadores generales: ventas, ganancias y unidades vendidas.
+- Comparación de resultados por categorías y subcategorías.
+- Identificación de las categorías y subcategorías con mejor y peor rentabilidad.
 
 ### Análisis de productos
 
-- Identificación de productos que generan pérdidas.
-- Investigación de la rentabilidad de productos específicos.
-- Análisis del impacto de los descuentos sobre las ganancias.
+- Identificación de los productos más rentables y los que generan mayores pérdidas.
+- Consulta de información detallada de productos específicos.
+- Visualización del historial de transacciones de cada producto.
+- Análisis de la rentabilidad según los descuentos aplicados.
+
+### Análisis de descuentos
+
+- Comparación de ganancias y pérdidas según los niveles de descuento.
+- Identificación de descuentos con mayor proporción de transacciones con pérdidas.
+- Análisis de pérdidas económicas por descuento.
+- Evaluación de pedidos según la combinación de pedido y descuento.
+- Consulta de transacciones de productos específicos según el descuento aplicado.
 
 ## Fuente de datos
 
@@ -133,22 +150,24 @@ Este conjunto de datos permite analizar el rendimiento comercial, evaluar la ren
 
 ## Estado del proyecto
 
-El proyecto se encuentra actualmente en desarrollo.
+El proyecto cuenta con un dashboard funcional que permite explorar los datos de ventas, analizar la rentabilidad de los productos y evaluar el impacto de los descuentos.
 
 ### Completado
 
 - Configuración del entorno de desarrollo.
 - Análisis exploratorio de los datos de ventas.
-- Funciones para analizar categorías, subcategorías y productos.
+- Desarrollo de funciones para analizar categorías, subcategorías y productos.
 - Identificación e investigación de productos con pérdidas.
-- Análisis del impacto de los descuentos en la rentabilidad.
-- Desarrollo inicial del dashboard interactivo con Streamlit.
+- Análisis de rentabilidad según los descuentos aplicados.
+- Análisis de pedidos según la combinación de pedido y descuento.
+- Desarrollo del dashboard interactivo con Streamlit.
+- Creación de visualizaciones interactivas con Plotly.
+- Organización del código en módulos.
 - Control de versiones mediante Git y GitHub.
 
 ### Próximas mejoras
 
-- Mejorar el diseño y la organización del dashboard.
-- Incorporar nuevas gráficas y visualizaciones interactivas.
-- Ampliar el análisis de productos con pérdidas.
-- Implementar una base de datos utilizando SQL o SQLite.
-- Mejorar la estructura y organización del código.
+- Incorporar una base de datos utilizando SQL o SQLite.
+- Añadir pruebas automatizadas para comprobar las funciones de análisis.
+- Mejorar la documentación técnica del proyecto.
+- Publicar el dashboard para que pueda consultarse en línea.
