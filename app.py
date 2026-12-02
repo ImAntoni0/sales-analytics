@@ -77,14 +77,49 @@ st.title("Sales Analytics Dashboard")
 
 st.caption("Exploración y análisis de datos de ventas")
 
-pagina = st.sidebar.radio(
-    "Navegación",
-    [
-        "Resumen general",
-        "Análisis de productos",
-        "Análisis de descuentos"
-    ]
+if "pagina" not in st.session_state:
+    st.session_state.pagina = "Resumen general"
+
+
+def cambiar_pagina(nombre):
+    st.session_state.pagina = nombre
+
+
+st.sidebar.markdown(
+    "<h2 style='text-align: center;'>Navegación</h2>",
+    unsafe_allow_html=True
 )
+st.sidebar.divider()
+
+st.sidebar.button(
+    "Resumen general",
+    type="primary" if st.session_state.pagina == "Resumen general" else "secondary",
+    width="stretch",
+    on_click=cambiar_pagina,
+    args=("Resumen general",),
+    key="nav_resumen"
+)
+
+st.sidebar.button(
+    "Análisis de productos",
+    type="primary" if st.session_state.pagina == "Análisis de productos" else "secondary",
+    width="stretch",
+    on_click=cambiar_pagina,
+    args=("Análisis de productos",),
+    key="nav_productos"
+)
+
+st.sidebar.button(
+    "Análisis de descuentos",
+    type="primary" if st.session_state.pagina == "Análisis de descuentos" else "secondary",
+    width="stretch",
+    on_click=cambiar_pagina,
+    args=("Análisis de descuentos",),
+    key="nav_descuentos"
+)
+
+
+pagina = st.session_state.pagina
 
 if pagina == "Resumen general":
 
@@ -265,15 +300,6 @@ elif pagina == "Análisis de productos":
 
     cantidad_productos_punto_equilibrio = len(productos_punto_equilibrio)
 
-    print(
-    cantidad_productos_rentables
-    + cantidad_productos_no_rentables
-    + cantidad_productos_punto_equilibrio
-    )
-
-    print(len(resultado_productos))
-
-
     porcentaje_productos_rentables = (
         cantidad_productos_rentables / len(resultado_productos)
     ) * 100
@@ -383,8 +409,6 @@ elif pagina == "Análisis de productos":
         by="Order Date",
         ascending=False
     )
-
-    print(transacciones_producto["Order Date"].head(10))
 
     transacciones_perdidas = transacciones_producto[
         transacciones_producto["Profit"] < 0
