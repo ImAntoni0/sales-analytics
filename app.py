@@ -1,18 +1,17 @@
-import pandas as pd
-
 import streamlit as st
 
 from analysis import (
-    analizar_categorias, 
-    analizar_subcategorias,
-    analizar_productos, 
-    analizar_productos_perdidas,
-    analizar_descuentos, 
-    analizar_perdidas_por_descuentos,
-    analizar_transacciones_producto_descuento,
+    analizar_categorias_sql,
+    analizar_subcategorias_sql,
+    analizar_productos_sql,
+    analizar_productos_perdidas_sql,
+    analizar_descuentos_sql,
+    analizar_perdidas_por_descuentos_sql,
+    analizar_transacciones_producto_sql,
+    analizar_transacciones_producto_descuento_sql,
     analizar_costos_transacciones,
-    indicadores_generales,
-    analizar_pedidos_por_descuento
+    indicadores_generales_sql,
+    analizar_pedidos_por_descuento_sql,
 )
 
 from charts import (
@@ -36,23 +35,21 @@ st.set_page_config(
     layout="wide"
 )
 
-df = pd.read_excel("sample_superstore.xls")
+resultado_categorias = analizar_categorias_sql()
 
-resultado_categorias = analizar_categorias(df)
+resultado_subcategorias = analizar_subcategorias_sql()
 
-resultado_subcategorias = analizar_subcategorias(df)
+resultado_productos = analizar_productos_sql()
 
-resultado_productos = analizar_productos(df)
+resultado_productos_perdidas = analizar_productos_perdidas_sql()
 
-resultado_productos_perdidas = analizar_productos_perdidas(df)
+resultado_descuentos = analizar_descuentos_sql()
 
-resultado_descuentos = analizar_descuentos(df)
+resultado_perdidas_descuentos = analizar_perdidas_por_descuentos_sql()
 
-resultado_perdidas_descuentos = analizar_perdidas_por_descuentos(df)
+resultado_indicadores_generales = indicadores_generales_sql().iloc[0]
 
-resultado_indicadores_generales = indicadores_generales(df)
-
-resultado_pedidos_descuentos = analizar_pedidos_por_descuento(df)
+resultado_pedidos_descuentos = analizar_pedidos_por_descuento_sql()
 
 tabla_pedidos_descuentos = resultado_pedidos_descuentos.reset_index().copy()
 
@@ -249,6 +246,9 @@ if pagina == "Resumen general":
         resultado_subcategorias["Profit"].idxmin()
     ]
 
+    nombre_mayor_ganancia = mayor_ganancia.name[1]
+    nombre_mayor_perdida = mayor_perdida.name[1]
+
 
     st.subheader("Hallazgos principales")
 
@@ -258,7 +258,7 @@ if pagina == "Resumen general":
         with st.container(border=True):
             st.caption("SUBCATEGORÍA MÁS RENTABLE")
 
-            st.markdown(f"### {mayor_ganancia.name}")
+            st.markdown(f"### {nombre_mayor_ganancia}")
 
             st.markdown(
                 f"<h2 style='color: #6eaa5b;'>"
@@ -270,7 +270,7 @@ if pagina == "Resumen general":
         with st.container(border=True):
             st.caption("SUBCATEGORÍA CON MAYORES PÉRDIDAS")
 
-            st.markdown(f"### {mayor_perdida.name}")
+            st.markdown(f"### {nombre_mayor_perdida}")
 
             st.markdown(
                 f"<h2 style='color: #c13e3e;'>"
@@ -400,10 +400,10 @@ elif pagina == "Análisis de productos":
     id_producto = producto_seleccionado[0]
     nombre_producto = producto_seleccionado[1]
 
-    transacciones_producto = df[
-        (df["Product ID"] == id_producto) &
-        (df["Product Name"] == nombre_producto)
-    ]
+    transacciones_producto = analizar_transacciones_producto_sql(
+        id_producto,
+        nombre_producto
+    )
 
     transacciones_producto = transacciones_producto.sort_values(
         by="Order Date",
@@ -575,8 +575,6 @@ elif pagina == "Análisis de productos":
 
 
 elif pagina == "Análisis de descuentos":
-
-
 
     st.header("Rentabilidad general por descuento")
 
@@ -759,11 +757,13 @@ elif pagina == "Análisis de descuentos":
     id_producto = producto_seleccionado[0]
     nombre_producto = producto_seleccionado[1]
 
+    transacciones_producto = analizar_transacciones_producto_sql(
+        id_producto,
+        nombre_producto
+    )
+
     descuentos_disponibles = sorted(
-        df[
-            (df["Product ID"] == id_producto) &
-            (df["Product Name"] == nombre_producto)
-        ]["Discount"].unique()
+        transacciones_producto["Discount"].unique()
     )
 
     descuento_seleccionado = st.selectbox(
@@ -771,8 +771,7 @@ elif pagina == "Análisis de descuentos":
         descuentos_disponibles
     )
 
-    resultado_analizar_transacciones = analizar_transacciones_producto_descuento(
-        df,
+    resultado_analizar_transacciones = analizar_transacciones_producto_descuento_sql(
         id_producto,
         nombre_producto,
         descuento_seleccionado

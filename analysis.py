@@ -1,128 +1,193 @@
+
 import pandas as pd
+from database import obtener_conexion
 
 
-def analizar_categorias(df):
+def analizar_categorias_sql():
 
-    categorias = df.groupby("Category").agg({
-        "Sales": "sum",
-        "Profit": "sum",
-        "Quantity": "sum",
-        "Discount": "mean"
-    })
+    conexion = obtener_conexion()
 
-    categorias["Profit Margin"] = (
-        categorias["Profit"] / categorias["Sales"]
-    ) * 100
+    try:
+        df = pd.read_sql_query("""
+            SELECT
+                Category,
+                SUM(Sales) AS Sales,
+                SUM(Profit) AS Profit,
+                SUM(Quantity) AS Quantity,
+                AVG(Discount) AS Discount,
+                (SUM(Profit) / SUM(Sales)) * 100 AS "Profit Margin"
+            FROM ventas
+            GROUP BY Category
+        """, conexion)
 
-    return categorias
+        df = df.set_index("Category")
 
+        return df
 
-def analizar_subcategorias(df):
-
-    subcategorias = df.groupby("Sub-Category").agg({
-        "Sales": "sum",
-        "Profit": "sum",
-        "Quantity": "sum",
-        "Discount": "mean"
-    })
-
-    subcategorias["Profit Margin"] = (
-        subcategorias["Profit"] / subcategorias["Sales"]
-    ) * 100
-
-    return subcategorias
+    finally:
+        conexion.close()
 
 
-def analizar_productos(df):
+def analizar_subcategorias_sql():
 
-    productos = df.groupby(["Product ID", "Product Name"]).agg({
-        "Sales": "sum",
-        "Profit": "sum",
-        "Quantity": "sum",
-        "Discount": "mean"
-    })
+    conexion = obtener_conexion()
 
-    productos["Profit Margin"] = (
-        productos["Profit"] / productos["Sales"]
-    ) * 100
+    try:
+        df = pd.read_sql_query("""
+            SELECT
+                Category,
+                "Sub-Category",
+                SUM(Sales) AS Sales,
+                SUM(Profit) AS Profit,
+                SUM(Quantity) AS Quantity,
+                AVG(Discount) AS Discount,
+                (SUM(Profit) / SUM(Sales)) * 100 AS "Profit Margin"
+            FROM ventas
+            GROUP BY Category, "Sub-Category"
+        """, conexion)
 
-    return productos
+        df = df.set_index(["Category", "Sub-Category"])
 
+        return df
 
-def analizar_productos_perdidas(df):
-
-    productos = analizar_productos(df)
-
-    productos_perdidas = productos[productos["Profit"] < 0]
-
-    return productos_perdidas
-
-
-def analizar_descuentos(df):
-
-    descuentos = df.groupby("Discount").agg({
-        "Sales": "sum",
-        "Profit": "sum",
-        "Quantity": "sum"
-    })
-
-    descuentos["Profit Margin"] = (
-        descuentos["Profit"] / descuentos["Sales"]
-    ) * 100
-
-    transacciones = df.groupby("Discount")["Profit"]
-
-    descuentos["Loss Transactions"] = (
-        transacciones.apply(lambda x: (x < 0).sum())
-    )
-
-    descuentos["Profitable Transactions"] = (
-        transacciones.apply(lambda x: (x > 0).sum())
-    )
-
-    descuentos["Break-even Transactions"] = (
-        transacciones.apply(lambda x: (x == 0).sum())
-    )
-
-    descuentos["Total Transactions"] = (
-        descuentos["Loss Transactions"]
-        + descuentos["Profitable Transactions"]
-        + descuentos["Break-even Transactions"]
-    )
-
-    descuentos["Loss Transaction Rate"] = (
-        descuentos["Loss Transactions"]
-        / descuentos["Total Transactions"]
-        * 100
-    ).round(2)
-
-    return descuentos
+    finally:
+        conexion.close()
 
 
-def analizar_perdidas_por_descuentos(df):
+def analizar_productos_perdidas_sql():
 
-    perdidas = df[df["Profit"] < 0]
+    conexion = obtener_conexion()
 
-    descuento = perdidas.groupby("Discount").agg({
-        "Sales": "sum",
-        "Profit": "sum",
-        "Quantity": "sum"
-    })
+    try:
+        df = pd.read_sql_query("""
+            SELECT
+                "Product ID",
+                "Product Name",
+                SUM(Sales) AS Sales,
+                SUM(Profit) AS Profit,
+                SUM(Quantity) AS Quantity,
+                AVG(Discount) AS Discount,
+                (SUM(Profit) / SUM(Sales)) * 100 AS "Profit Margin"
+            FROM ventas
+            GROUP BY "Product ID", "Product Name"
+            HAVING SUM(Profit) < 0
+            ORDER BY SUM(Profit)
+        """, conexion)
 
-    return descuento
+        return df
+
+    finally:
+        conexion.close()
 
 
-def analizar_transacciones_producto_descuento(
-    df, id_producto, nombre_producto, descuento
+def analizar_descuentos_sql():
+
+    conexion = obtener_conexion()
+
+    try:
+        df = pd.read_sql_query("""
+            SELECT
+                Discount,
+                SUM(Sales) AS Sales,
+                SUM(Profit) AS Profit,
+                SUM(Quantity) AS Quantity,
+
+                (SUM(Profit) / SUM(Sales)) * 100
+                    AS "Profit Margin",
+
+                SUM(CASE WHEN Profit < 0 THEN 1 ELSE 0 END)
+                    AS "Loss Transactions",
+
+                SUM(CASE WHEN Profit > 0 THEN 1 ELSE 0 END)
+                    AS "Profitable Transactions",
+
+                SUM(CASE WHEN Profit = 0 THEN 1 ELSE 0 END)
+                    AS "Break-even Transactions",
+
+                COUNT(*) AS "Total Transactions",
+
+                (
+                    SUM(CASE WHEN Profit < 0 THEN 1 ELSE 0 END)
+                    * 100.0 / COUNT(*)
+                ) AS "Loss Transaction Rate"
+
+            FROM ventas
+            GROUP BY Discount
+            ORDER BY Discount
+        """, conexion)
+
+        df = df.set_index("Discount")
+
+        return df
+
+    finally:
+        conexion.close()
+
+
+def analizar_perdidas_por_descuentos_sql():
+
+    conexion = obtener_conexion()
+
+    try:
+        df = pd.read_sql_query("""
+            SELECT
+                Discount,
+                SUM(Sales) AS Sales,
+                SUM(Profit) AS Profit,
+                SUM(Quantity) AS Quantity
+            FROM ventas
+            WHERE Profit < 0
+            GROUP BY Discount
+            ORDER BY Discount
+        """, conexion)
+
+        return df
+
+    finally:
+        conexion.close()
+
+
+def analizar_transacciones_producto_descuento_sql(
+    id_producto, nombre_producto, descuento
 ):
 
-    productos = df[
-        (df["Discount"] == descuento) &
-        (df["Product ID"] == id_producto) &
-        (df["Product Name"] == nombre_producto)
-    ]
+    conexion = obtener_conexion()
 
-    return productos
+    try:
+        df = pd.read_sql_query("""
+            SELECT *
+            FROM ventas
+            WHERE "Product ID" = ?
+            AND "Product Name" = ?
+            AND Discount = ?
+        """, conexion, params=(
+            id_producto,
+            nombre_producto,
+            descuento
+        ))
+
+        return df
+
+    finally:
+        conexion.close()
+
+
+def analizar_transacciones_producto_sql(id_producto, nombre_producto):
+
+    conexion = obtener_conexion()
+
+    try:
+        df = pd.read_sql_query("""
+            SELECT *
+            FROM ventas
+            WHERE "Product ID" = ?
+            AND "Product Name" = ?
+        """, conexion, params=(id_producto, nombre_producto))
+
+        return df
+
+    finally:
+        conexion.close()
 
 
 def analizar_costos_transacciones(transacciones):
@@ -157,76 +222,101 @@ def analizar_costos_transacciones(transacciones):
     return transacciones
 
 
-def indicadores_generales(df):
+def indicadores_generales_sql():
 
-    resultado = df.agg({
-        "Sales": "sum",
-        "Profit": "sum",
-        "Quantity": "sum"
-    })
+    conexion = obtener_conexion()
 
-    return resultado
+    try:
+        df = pd.read_sql_query("""
+            SELECT
+                SUM(Sales) AS Sales,
+                SUM(Profit) AS Profit,
+                SUM(Quantity) AS Quantity
+            FROM ventas
+        """, conexion)
 
+        return df
 
-def analizar_pedidos_por_descuento(df):
-
-    detalle_pedidos_descuento = df.groupby(
-        ["Order ID", "Discount"],
-        as_index=False
-    )["Profit"].sum()
-
-
-    combinaciones_perdidas = detalle_pedidos_descuento[
-        detalle_pedidos_descuento["Profit"] < 0
-    ]
-
-    combinaciones_rentables = detalle_pedidos_descuento[
-        detalle_pedidos_descuento["Profit"] > 0
-    ]
-
-    combinaciones_equilibradas = detalle_pedidos_descuento[
-        detalle_pedidos_descuento["Profit"] == 0
-    ]
+    finally:
+        conexion.close()
 
 
-    resumen = pd.DataFrame(
-        index=detalle_pedidos_descuento["Discount"].unique()
-    )
+def analizar_pedidos_por_descuento_sql():
 
-    resumen.index.name = "Discount"
+    conexion = obtener_conexion()
+
+    try:
+        df = pd.read_sql_query("""
+            WITH detalle_pedidos AS (
+
+                SELECT
+                    "Order ID",
+                    Discount,
+                    SUM(Profit) AS Profit
+                FROM ventas
+                GROUP BY "Order ID", Discount
+
+            )
+
+            SELECT
+                Discount,
+
+                SUM(CASE WHEN Profit < 0 THEN Profit ELSE 0 END)
+                    AS Losses,
+
+                SUM(CASE WHEN Profit > 0 THEN Profit ELSE 0 END)
+                    AS Profits,
+
+                SUM(CASE WHEN Profit < 0 THEN 1 ELSE 0 END)
+                    AS "Loss Combinations",
+
+                SUM(CASE WHEN Profit > 0 THEN 1 ELSE 0 END)
+                    AS "Profitable Combinations",
+
+                SUM(CASE WHEN Profit = 0 THEN 1 ELSE 0 END)
+                    AS "Break-even",
+
+                COUNT(*) AS "Total Combinations",
+
+                (
+                    SUM(CASE WHEN Profit < 0 THEN 1 ELSE 0 END)
+                    * 100.0 / COUNT(*)
+                ) AS "Loss Rate"
+
+            FROM detalle_pedidos
+            GROUP BY Discount
+            ORDER BY Discount
+
+        """, conexion)
+
+        return df
+
+    finally:
+        conexion.close()
 
 
-    resumen["Losses"] = (
-        combinaciones_perdidas.groupby("Discount")["Profit"].sum()
-    )
+def analizar_productos_sql():
 
-    resumen["Profits"] = (
-        combinaciones_rentables.groupby("Discount")["Profit"].sum()
-    )
+    conexion = obtener_conexion()
 
+    try:
+        df = pd.read_sql_query("""
+            SELECT
+                "Product ID",
+                "Product Name",
+                SUM(Sales) AS Sales,
+                SUM(Profit) AS Profit,
+                SUM(Quantity) AS Quantity,
+                AVG(Discount) AS Discount,
+                (SUM(Profit) / SUM(Sales)) * 100 AS "Profit Margin"
+            FROM ventas
+            GROUP BY "Product ID", "Product Name"
+            ORDER BY "Product ID", "Product Name"
+        """, conexion)
 
-    resumen["Loss Combinations"] = (
-        combinaciones_perdidas.groupby("Discount").size()
-    )
+        df = df.set_index(["Product ID", "Product Name"])
 
-    resumen["Profitable Combinations"] = (
-        combinaciones_rentables.groupby("Discount").size()
-    )
+        return df
 
-    resumen["Break-even"] = (
-        combinaciones_equilibradas.groupby("Discount").size()
-    )
-
-    resumen["Total Combinations"] = (
-        detalle_pedidos_descuento.groupby("Discount").size()
-    )
-
-    resumen = resumen.fillna(0)
-
-
-    resumen["Loss Rate"] = (
-        resumen["Loss Combinations"]
-        / resumen["Total Combinations"]
-    ) * 100
-
-    return resumen.sort_index()
+    finally:
+        conexion.close()
